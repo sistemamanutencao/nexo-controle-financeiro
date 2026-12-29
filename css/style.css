@@ -31,3 +31,4 @@ input,select,textarea{width:100%;border:1px solid #dfe5ed;background:#fff;border
 
 /* Ações das regras de despesas recorrentes. */
 .recurring-actions{display:flex;align-items:center;gap:10px}.danger-text{color:#c64d55!important}.tiny{font-size:10px}
+.record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-actions .btn{padding:7px 10px}.record-actions .link-button{font-size:12px;cursor:pointer}.bubble .record-actions{margin-top:8px;opacity:.9}.settings-row .record-actions{justify-content:flex-end}

@@ -1,8 +1,8 @@
 # Nexo — Controle Financeiro
 
-**Versão 1.2.1**
+**Versão 1.2.2**
 
-A versão 1.2.1 permite excluir movimentações definitivamente do Firestore. Ocorrências recorrentes excluídas são marcadas no cadastro da recorrência para não serem recriadas no mesmo mês. Lançamentos cancelados permanecem visíveis em seção separada até a exclusão definitiva.
+A versão 1.2.2 permite excluir movimentações definitivamente do Firestore. Ocorrências recorrentes excluídas são marcadas no cadastro da recorrência para não serem recriadas no mesmo mês. Lançamentos cancelados permanecem visíveis em seção separada até a exclusão definitiva.
 
 Aplicação PWA de controle financeiro pessoal com interface híbrida: telas tradicionais e assistente conversacional.
 
@@ -24,7 +24,7 @@ Aplicação PWA de controle financeiro pessoal com interface híbrida: telas tra
 
 ## Importante: estado desta entrega
 
-Esta é uma aplicação de controle financeiro pessoal (versão 1.2.1), não uma solução bancária certificada nem uma garantia de ausência de defeitos. Antes de usar com dados reais:
+Esta é uma aplicação de controle financeiro pessoal (versão 1.2.2), não uma solução bancária certificada nem uma garantia de ausência de defeitos. Antes de usar com dados reais:
 
 ### Regra de situação dos lançamentos (1.1.3)
 - Receitas e despesas novas começam como pendentes, mesmo quando vinculadas a conta/débito.
@@ -112,3 +112,13 @@ Na Visão geral, o indicador Saldo nas contas usa o mesmo critério da tela Cont
 
 ### Histórico completo por ano e mês (1.1.7)
 A tela Movimentações organiza os lançamentos não cancelados em grupos por ano e mês, do período mais recente ao mais antigo. Cada mês pode ser expandido ou recolhido e mostra a quantidade de movimentações. Os registros e seus dados não são alterados.
+
+## Versão 1.2.2 — edição e exclusão por registro
+
+- Movimentações: ações individuais de editar e excluir definitivamente; opção de marcar como paga/recebida quando aplicável.
+- Contas, cartões, empréstimos, orçamentos, recorrências e categorias: ações individuais de edição e exclusão.
+- Mensagens do assistente: edição e exclusão individual do histórico.
+- Ao excluir uma conta ou cartão, o app informa e remove também os lançamentos e regras recorrentes vinculados, evitando documentos órfãos.
+- Ao excluir uma recorrência, remove também suas ocorrências geradas.
+- Categoria vinculada a movimentações ou orçamentos não pode ser excluída até que os vínculos sejam alterados.
+- A exclusão usa a comparação com a linha de base do Firestore; os documentos removidos são enviados como `transaction.delete()` e só são confirmados na interface após sucesso da gravação.

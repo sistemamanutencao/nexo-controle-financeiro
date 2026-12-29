@@ -225,3 +225,26 @@ test("gerador não recria mês de ocorrência recorrente excluída definitivamen
  assert.equal(generateRecurringTransactions(d,"2026-12-29"),0);
  assert.equal(d.transactions.length,0);
 });
+
+
+test("excluir conta remove definitivamente a conta, transações vinculadas e recorrências dependentes",async()=>{
+ const {removeRecordWithDependencies}=await import("../js/finance.js");
+ const data={accounts:[{id:"a1"},{id:"a2"}],cards:[],transactions:[{id:"t1",accountId:"a1"},{id:"t2",accountId:"a2"}],recurring:[{id:"r1",paymentMethod:"account",accountId:"a1"}],loans:[],budgets:[],categories:[],chat:[]};
+ const result=removeRecordWithDependencies(data,"account","a1");
+ assert.equal(result.removed,true);assert.equal(result.transactions,1);assert.equal(result.recurring,1);
+ assert.deepEqual(data.accounts.map(x=>x.id),["a2"]);assert.deepEqual(data.transactions.map(x=>x.id),["t2"]);assert.equal(data.recurring.length,0);
+});
+
+test("excluir categoria vinculada é bloqueado para não deixar dados órfãos",async()=>{
+ const {removeRecordWithDependencies}=await import("../js/finance.js");
+ const data={categories:[{id:"c1"}],transactions:[{id:"t1",categoryId:"c1"}],budgets:[],accounts:[],cards:[],recurring:[],loans:[],chat:[]};
+ const result=removeRecordWithDependencies(data,"category","c1");
+ assert.equal(result.removed,false);assert.equal(result.blocked,true);assert.equal(data.categories.length,1);
+});
+
+test("excluir recorrência apaga suas ocorrências e o cadastro da regra",async()=>{
+ const {removeRecordWithDependencies}=await import("../js/finance.js");
+ const data={recurring:[{id:"r1"}],transactions:[{id:"t1",recurringId:"r1"},{id:"t2",recurringId:"r2"}],accounts:[],cards:[],loans:[],budgets:[],categories:[],chat:[]};
+ const result=removeRecordWithDependencies(data,"recurring","r1");
+ assert.equal(result.removed,true);assert.equal(result.transactions,1);assert.deepEqual(data.transactions.map(x=>x.id),["t2"]);assert.equal(data.recurring.length,0);
+});

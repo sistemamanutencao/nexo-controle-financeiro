@@ -207,6 +207,32 @@ export function recurringForecast(data,month,today=todayISO()){
 
 export function categoryName(data,id){return data.categories.find(c=>c.id===id)?.name||"Sem categoria";}
 
+
+export function removeRecordWithDependencies(data,type,id){
+  const collections={account:"accounts",card:"cards",loan:"loans",budget:"budgets",category:"categories",recurring:"recurring"};
+  const collection=collections[type];
+  if(!collection||!Array.isArray(data[collection]))return {removed:false,blocked:false,transactions:0,recurring:0};
+  const record=data[collection].find(item=>item.id===id);
+  if(!record)return {removed:false,blocked:false,transactions:0,recurring:0};
+  if(type==="category"&&(data.transactions||[]).some(t=>t.categoryId===id)||(type==="category"&&(data.budgets||[]).some(b=>b.categoryId===id)))return {removed:false,blocked:true,reason:"Categoria vinculada a movimentações ou orçamento.",transactions:0,recurring:0};
+  let relatedTransactions=[],relatedRules=[];
+  if(type==="account"){
+    relatedTransactions=(data.transactions||[]).filter(t=>t.accountId===id||t.destinationAccountId===id);
+    relatedRules=(data.recurring||[]).filter(r=>r.paymentMethod==="account"&&r.accountId===id);
+  }
+  if(type==="card"){
+    relatedTransactions=(data.transactions||[]).filter(t=>t.cardId===id);
+    relatedRules=(data.recurring||[]).filter(r=>r.paymentMethod==="credit"&&r.cardId===id);
+  }
+  if(type==="recurring")relatedTransactions=(data.transactions||[]).filter(t=>t.recurringId===id);
+  const txIds=new Set(relatedTransactions.map(t=>t.id));
+  const ruleIds=new Set(relatedRules.map(r=>r.id));
+  if(txIds.size)data.transactions=data.transactions.filter(t=>!txIds.has(t.id));
+  if(ruleIds.size)data.recurring=data.recurring.filter(r=>!ruleIds.has(r.id));
+  data[collection]=data[collection].filter(item=>item.id!==id);
+  return {removed:true,blocked:false,transactions:txIds.size,recurring:ruleIds.size};
+}
+
 export function removeLoan(data,loanId){
   data.loans=data.loans.filter(loan=>loan.id!==loanId);
   return data;
