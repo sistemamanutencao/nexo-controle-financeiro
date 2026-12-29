@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d35">
+  <meta name="description" content="Nexo — controle financeiro pessoal inteligente.">
+  <title>Nexo | Controle financeiro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-mark">N</div>
+      <p class="eyebrow">CONTROLE FINANCEIRO PESSOAL</p>
+      <h1>Nexo</h1>
+      <p class="muted">Seu dinheiro organizado, com clareza.</p>
+      <div id="auth-notice" class="notice hidden" role="alert"></div>
+      <form id="login-form" class="stack">
+        <label>E-mail<input id="login-email" type="email" autocomplete="username" required placeholder="voce@email.com"></label>
+        <label>Senha<input id="login-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Sua senha"></label>
+        <button class="btn primary" type="submit">Entrar</button>
+      </form>
+      <div class="auth-actions">
+        <button id="show-register" class="link-button" type="button">Criar conta</button>
+        <button id="forgot-password" class="link-button" type="button">Esqueci a senha</button>
+      </div>
+      <p class="tiny muted">O modo de demonstração permite testar o aplicativo sem configurar o Firebase.</p>
+      <button id="demo-login" class="btn secondary full" type="button">Entrar em demonstração</button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Nexo início"><span class="brand-mark small">N</span><span>Nexo</span></a>
+      <nav id="main-nav" class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-view="dashboard"><span>▦</span>Visão geral</button>
+        <button class="nav-item" data-view="chat"><span>✳</span>Assistente</button>
+        <button class="nav-item" data-view="transactions"><span>⇄</span>Movimentações</button>
+        <button class="nav-item" data-view="accounts"><span>▣</span>Contas</button>
+        <button class="nav-item" data-view="cards"><span>▤</span>Cartões</button>
+        <button class="nav-item" data-view="recurring"><span>↻</span>Recorrências</button>
+        <button class="nav-item" data-view="loans"><span>⌁</span>Empréstimos</button>
+        <button class="nav-item" data-view="budgets"><span>◷</span>Orçamentos</button>
+        <button class="nav-item" data-view="reports"><span>▥</span>Relatórios</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span>Configurações</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sync-status"><i id="sync-dot"></i><span id="sync-label">Demonstração local</span></div>
+        <button id="logout-button" class="nav-item logout"><span>↪</span>Sair</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="current-date"></p>
+          <h2 id="page-title">Visão geral</h2>
+        </div>
+        <div class="topbar-right">
+          <span id="user-label" class="user-label">Minha conta</span>
+          <button id="quick-add" class="btn primary">＋ Novo lançamento</button>
+          <button id="mobile-menu" class="icon-button" aria-label="Abrir menu">☰</button>
+        </div>
+      </header>
+      <section id="view-container" class="view-container" aria-live="polite"></section>
+      <footer class="app-footer">Nexo · Controle financeiro pessoal <span id="footer-mode">Modo local</span></footer>
+    </main>
+  </div>
+
+  <dialog id="transaction-dialog" class="modal">
+    <form id="transaction-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">MOVIMENTAÇÃO</p><h3 id="transaction-modal-title">Novo lançamento</h3></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <input id="tx-id" type="hidden">
+      <div class="form-grid">
+        <label>Tipo<select id="tx-type" required><option value="expense">Despesa</option><option value="income">Receita</option><option value="transfer">Transferência</option></select></label>
+        <label>Valor (R$)<input id="tx-amount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
+        <label class="wide">Descrição<input id="tx-description" required maxlength="100" placeholder="Ex.: supermercado"></label>
+        <label>Categoria<select id="tx-category"></select></label>
+        <label>Data<input id="tx-date" type="date" required></label>
+        <label>Conta<select id="tx-account"></select></label>
+        <label id="tx-destination-wrap" class="hidden">Conta de destino<select id="tx-destination"></select></label>
+        <label id="tx-payment-wrap">Forma de pagamento<select id="tx-payment"><option value="account">Conta / débito</option><option value="credit">Cartão de crédito</option></select></label>
+        <label id="tx-status-wrap">Situação<select id="tx-status"><option value="pending">Pendente</option><option value="paid">Pago / Recebido</option></select></label>
+        <label id="tx-card-wrap" class="hidden">Cartão<select id="tx-card"></select></label>
+        <label id="tx-installments-wrap" class="hidden">Parcelas<input id="tx-installments" type="number" min="1" max="48" value="1"></label>
+        <label class="wide">Observações<textarea id="tx-notes" rows="2" maxlength="500" placeholder="Opcional"></textarea></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn secondary" data-close-dialog>Cancelar</button><button type="submit" class="btn primary">Salvar lançamento</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="simple-dialog" class="modal">
+    <form id="simple-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow" id="simple-eyebrow">CADASTRO</p><h3 id="simple-title">Novo cadastro</h3></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div id="simple-fields" class="form-grid"></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" data-close-dialog>Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

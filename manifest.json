@@ -1,0 +1,18 @@
+{
+  "name": "Nexo — Controle Financeiro",
+  "short_name": "Nexo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#101d35",
+  "description": "Controle financeiro pessoal com assistente conversacional.",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

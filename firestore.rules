@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Compatibilidade temporária: permite ler o documento legado para migração,
+    // mas impede novas gravações nele.
+    match /users/{uid}/private/data {
+      allow read: if owns(uid);
+      allow write: if false;
+    }
+
+    // Cada registro passa a ser um documento independente por coleção.
+    match /users/{uid}/{collectionName}/{documentId} {
+      allow read, write: if owns(uid) && (
+        collectionName in ['accounts', 'cards', 'transactions', 'categories', 'recurring', 'loans', 'budgets', 'chat']
+        || (collectionName == 'meta' && documentId == 'app')
+      );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
