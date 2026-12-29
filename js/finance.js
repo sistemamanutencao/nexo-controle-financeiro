@@ -36,6 +36,22 @@ export function removeCard(data,cardId){
   data.cards=data.cards.filter(card=>card.id!==cardId);
   return data;
 }
+
+export function deleteTransaction(data,transactionId){
+  const transaction=(data.transactions||[]).find(item=>item.id===transactionId);
+  if(!transaction)return false;
+  if(transaction.recurringId&&transaction.recurringMonth){
+    const rule=(data.recurring||[]).find(item=>item.id===transaction.recurringId);
+    if(rule){
+      const deleted=new Set(Array.isArray(rule.deletedMonths)?rule.deletedMonths:[]);
+      deleted.add(transaction.recurringMonth);
+      rule.deletedMonths=[...deleted].sort();
+    }
+  }
+  data.transactions=data.transactions.filter(item=>item.id!==transactionId);
+  return true;
+}
+
 export function monthlyTotals(data,month=monthKey(todayISO())){
   const items=data.transactions.filter(t=>monthKey(t.date)===month&&t.status!=="cancelled");
   return {
@@ -139,7 +155,7 @@ export function generateRecurringTransactions(data,today=todayISO(),limit=300){
     let year=startYear,month=startMonth;
     while((year<endYear||(year===endYear&&month<=endMonth))&&created<limit){
       const key=`${year}-${String(month).padStart(2,"0")}`;
-      const exists=data.transactions.some(t=>t.recurringId===rule.id&&t.recurringMonth===key);
+      const exists=data.transactions.some(t=>t.recurringId===rule.id&&t.recurringMonth===key) || (Array.isArray(rule.deletedMonths)&&rule.deletedMonths.includes(key));
       if(!exists){
         const lastDay=new Date(year,month,0).getDate();
         const date=`${key}-${String(Math.min(day,lastDay)).padStart(2,"0")}`;
@@ -177,6 +193,7 @@ export function recurringForecast(data,month,today=todayISO()){
         ?(data.cards||[]).some(x=>x.id===rule.cardId):false;
     if(!validPayment)continue;
     if((data.transactions||[]).some(t=>t.recurringId===rule.id&&t.recurringMonth===month))continue;
+    if(Array.isArray(rule.deletedMonths)&&rule.deletedMonths.includes(month))continue;
     const [year,monthNumber]=month.split("-").map(Number);
     const lastDay=new Date(year,monthNumber,0).getDate();
     items.push({id:`forecast-${rule.id}-${month}`,type:"expense",amount:Math.round(amount*100)/100,

@@ -204,3 +204,24 @@ test("seletor de anos inclui horizonte de recorrências futuras e mês final def
  ]};
  assert.deepEqual(dashboardYears(d,2026,"2026-12"),[2026,2027,2028]);
 });
+
+
+import {deleteTransaction} from "../js/finance.js";
+test("exclusão definitiva remove movimentação da coleção em memória",()=>{
+ const d={transactions:[{id:"tx1",type:"expense",amount:25,status:"pending"},{id:"tx2",type:"income",amount:50,status:"paid"}],recurring:[]};
+ assert.equal(deleteTransaction(d,"tx1"),true);
+ assert.deepEqual(d.transactions.map(t=>t.id),["tx2"]);
+ assert.equal(deleteTransaction(d,"inexistente"),false);
+});
+test("exclusão de ocorrência recorrente registra mês ignorado para não recriar documento",()=>{
+ const d={transactions:[{id:"rec-r1-2026-12",recurringId:"r1",recurringMonth:"2026-12"}],recurring:[{id:"r1",active:true,deletedMonths:[]}]};
+ assert.equal(deleteTransaction(d,"rec-r1-2026-12"),true);
+ assert.deepEqual(d.transactions,[]);
+ assert.deepEqual(d.recurring[0].deletedMonths,["2026-12"]);
+});
+
+test("gerador não recria mês de ocorrência recorrente excluída definitivamente",()=>{
+ const d={accounts:[{id:"a"}],cards:[],transactions:[],recurring:[{id:"r1",name:"Aluguel",amount:900,day:10,startMonth:"2026-12",paymentMethod:"account",accountId:"a",active:true,deletedMonths:["2026-12"]}]};
+ assert.equal(generateRecurringTransactions(d,"2026-12-29"),0);
+ assert.equal(d.transactions.length,0);
+});

@@ -1,6 +1,8 @@
 # Nexo — Controle Financeiro
 
-**Versão 1.2.0**
+**Versão 1.2.1**
+
+A versão 1.2.1 permite excluir movimentações definitivamente do Firestore. Ocorrências recorrentes excluídas são marcadas no cadastro da recorrência para não serem recriadas no mesmo mês. Lançamentos cancelados permanecem visíveis em seção separada até a exclusão definitiva.
 
 Aplicação PWA de controle financeiro pessoal com interface híbrida: telas tradicionais e assistente conversacional.
 
@@ -22,7 +24,7 @@ Aplicação PWA de controle financeiro pessoal com interface híbrida: telas tra
 
 ## Importante: estado desta entrega
 
-Esta é uma aplicação de controle financeiro pessoal (versão 1.2.0), não uma solução bancária certificada nem uma garantia de ausência de defeitos. Antes de usar com dados reais:
+Esta é uma aplicação de controle financeiro pessoal (versão 1.2.1), não uma solução bancária certificada nem uma garantia de ausência de defeitos. Antes de usar com dados reais:
 
 ### Regra de situação dos lançamentos (1.1.3)
 - Receitas e despesas novas começam como pendentes, mesmo quando vinculadas a conta/débito.

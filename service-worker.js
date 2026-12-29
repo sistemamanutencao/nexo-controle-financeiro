@@ -1,4 +1,4 @@
-const CACHE="nexo-shell-v12";
+const CACHE="nexo-shell-v13";
 const CORE=["./","./index.html","./manifest.json","./css/style.css","./js/app.js","./js/store.js","./js/storage-model.js","./js/finance.js","./js/chatbot.js","./js/firebase-config.js","./assets/icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
