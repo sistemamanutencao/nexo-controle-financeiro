@@ -1,8 +1,12 @@
+**Versão 1.2.3**
+
+Esta versão altera o campo de valor do crédito parcelado para representar o valor individual de cada parcela. Na edição de um parcelamento, permite aplicar a alteração somente à parcela selecionada ou a uma quantidade escolhida de parcelas seguintes. Parcelas pagas mantêm seu status e registros sem vínculo completo são editados individualmente, sem tentar alterar outras compras.
+
 # Nexo — Controle Financeiro
 
-**Versão 1.2.2**
+**Histórico da versão 1.2.2**
 
-A versão 1.2.2 permite excluir movimentações definitivamente do Firestore. Ocorrências recorrentes excluídas são marcadas no cadastro da recorrência para não serem recriadas no mesmo mês. Lançamentos cancelados permanecem visíveis em seção separada até a exclusão definitiva.
+A versão 1.2.2 introduziu a exclusão definitiva de movimentações no Firestore. Ocorrências recorrentes excluídas são marcadas no cadastro da recorrência para não serem recriadas no mesmo mês. Lançamentos cancelados permanecem visíveis em seção separada até a exclusão definitiva.
 
 Aplicação PWA de controle financeiro pessoal com interface híbrida: telas tradicionais e assistente conversacional.
 

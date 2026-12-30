@@ -1,13 +1,49 @@
 // Testes manuais automatizáveis com Node: node --test tests/finance.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import {installmentDates,createTransaction,accountBalance,accountPendingExpenses,cardOutstanding,removeCard,removeLoan} from "../js/finance.js";
+import {installmentDates,createTransaction,updateInstallmentTransactions,accountBalance,accountPendingExpenses,cardOutstanding,removeCard,removeLoan} from "../js/finance.js";
 test("parcelas ajustam dias 29-31 para o último dia do mês",()=>{
  assert.deepEqual(installmentDates("2026-01-31",3),["2026-01-31","2026-02-28","2026-03-31"]);
 });
-test("soma centavos nas parcelas sem perder o total",()=>{
- const tx=createTransaction({}, {type:"expense",amount:"100",description:"Compra",date:"2026-01-31",categoryId:"x",paymentMethod:"credit",cardId:"c",installments:3});
- assert.equal(tx.length,3);assert.equal(tx.reduce((s,t)=>s+t.amount,0),100);
+test("valor informado no crédito é o valor individual de cada parcela",()=>{
+ const tx=createTransaction({}, {type:"expense",amount:"28.79",description:"Compra",date:"2026-01-31",categoryId:"x",paymentMethod:"credit",cardId:"c",installments:5});
+ assert.equal(tx.length,5);
+ assert.ok(tx.every(t=>t.amount===28.79));
+ assert.equal(tx.reduce((sum,t)=>sum+t.amount,0),143.95);
+ assert.equal(new Set(tx.map(t=>t.installmentGroup)).size,1);
+ assert.deepEqual(tx.map(t=>t.installmentNumber),[1,2,3,4,5]);
+});
+test("edição de parcela altera somente a selecionada por padrão",()=>{
+ const data={transactions:createTransaction({}, {type:"expense",amount:28.79,description:"Compra",date:"2026-01-31",paymentMethod:"credit",cardId:"c",installments:4})};
+ const [selected]=data.transactions;
+ const ids=data.transactions.map(t=>t.id);
+ const result=updateInstallmentTransactions(data,selected,{type:"expense",amount:35,description:"Compra ajustada",date:"2026-01-31",paymentMethod:"credit",cardId:"c"},1);
+ assert.equal(result.updated,1);
+ assert.equal(data.transactions[0].amount,35);
+ assert.equal(data.transactions[1].amount,28.79);
+ assert.deepEqual(data.transactions.map(t=>t.id),ids);
+});
+test("edição espelhada altera a quantidade selecionada e preserva pagamento",()=>{
+ const data={transactions:createTransaction({}, {type:"expense",amount:28.79,description:"Compra",date:"2026-01-31",paymentMethod:"credit",cardId:"c",installments:5})};
+ const selected=data.transactions[1];
+ data.transactions[1].status="paid";data.transactions[1].paidAt="2026-02-20";
+ const result=updateInstallmentTransactions(data,selected,{type:"expense",amount:30,description:"Compra",date:"2026-02-28",paymentMethod:"credit",cardId:"c"},3);
+ assert.equal(result.updated,3);
+ assert.deepEqual(data.transactions.slice(1,4).map(t=>t.amount),[30,30,30]);
+ assert.deepEqual(data.transactions.slice(1,4).map(t=>t.date),["2026-02-28","2026-03-28","2026-04-28"]);
+ assert.equal(data.transactions[1].status,"paid");
+ assert.equal(data.transactions[1].paidAt,"2026-02-20");
+ assert.equal(data.transactions[0].amount,28.79);
+ assert.equal(data.transactions[4].amount,28.79);
+});
+test("parcelamento legado sem grupo completo limita edição à parcela selecionada",()=>{
+ const data={transactions:[
+  {id:"a",installmentGroup:"g1",installmentNumber:1,installmentCount:2,amount:10,status:"pending"},
+  {id:"b",installmentGroup:"g2",installmentNumber:2,installmentCount:2,amount:10,status:"pending"}
+ ]};
+ const result=updateInstallmentTransactions(data,data.transactions[0],{amount:12,description:"Compra",date:"2026-01-01",type:"expense",paymentMethod:"credit",cardId:"c"},2);
+ assert.equal(result.grouped,false);assert.equal(result.updated,1);
+ assert.equal(data.transactions[1].amount,10);
 });
 test("saldo considera apenas movimentações pagas",()=>{
  const d={accounts:[{id:"a",initialBalance:100}],transactions:[

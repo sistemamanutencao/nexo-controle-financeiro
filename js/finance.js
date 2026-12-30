@@ -124,14 +124,38 @@ export function createTransaction(data,input){
   if(input.paymentMethod==="credit" && (!input.cardId || input.type!=="expense")) throw new Error("Selecione um cartão de crédito válido.");
   if(input.paymentMethod!=="credit" && !input.accountId) throw new Error("Selecione uma conta.");
   const count=input.paymentMethod==="credit"?Math.max(1,Math.min(48,Number(input.installments)||1)):1;
-  const dates=installmentDates(input.date,count), base=Math.floor((amount/count)*100)/100;
-  let remainder=Math.round((amount-base*count)*100)/100;
+  const dates=installmentDates(input.date,count), groupId=count>1?(input.groupId||uid("grp")):null;
   return dates.map((date,index)=>{
-    const part=Math.round((base+(index===count-1?remainder:0))*100)/100;
-    return {id:uid("tx"),type:input.type,amount:part,description:count>1?`${input.description.trim()} (${index+1}/${count})`:input.description.trim(),originalDescription:input.description.trim(),categoryId:input.categoryId||null,date,accountId:input.paymentMethod==="credit"?null:input.accountId,cardId:input.paymentMethod==="credit"?input.cardId:null,paymentMethod:input.paymentMethod||"account",installmentGroup:count>1?input.groupId||uid("grp"):null,installmentNumber:index+1,installmentCount:count,status:input.paymentMethod==="credit"?"pending":(input.status==="paid"?"paid":"pending"),createdAt:new Date().toISOString(),notes:input.notes||""};
+    return {id:uid("tx"),type:input.type,amount,description:count>1?`${input.description.trim()} (${index+1}/${count})`:input.description.trim(),originalDescription:input.description.trim(),categoryId:input.categoryId||null,date,accountId:input.paymentMethod==="credit"?null:input.accountId,cardId:input.paymentMethod==="credit"?input.cardId:null,paymentMethod:input.paymentMethod||"account",installmentGroup:groupId,installmentNumber:index+1,installmentCount:count,status:input.paymentMethod==="credit"?"pending":(input.status==="paid"?"paid":"pending"),createdAt:new Date().toISOString(),notes:input.notes||""};
   });
 }
 
+
+export function updateInstallmentTransactions(data,old,input,scope=1){
+  const amount=safeNumber(input.amount);
+  if(amount<=0) throw new Error("O valor deve ser maior que zero.");
+  if(!input.description?.trim()) throw new Error("Informe uma descrição.");
+  if(!input.date) throw new Error("Informe a data.");
+  const count=Number(old.installmentCount)||1;
+  const number=Number(old.installmentNumber)||1;
+  const group=old.installmentGroup&&count>1?data.transactions.filter(t=>t.installmentGroup===old.installmentGroup):[];
+  const complete=group.length===count&&group.every(t=>Number(t.installmentCount)===count)&&
+    Array.from({length:count},(_,i)=>group.some(t=>Number(t.installmentNumber)===i+1));
+  const targets=complete?group.filter(t=>Number(t.installmentNumber)>=number).sort((a,b)=>a.installmentNumber-b.installmentNumber).slice(0,Math.max(1,Math.min(Number(scope)||1,count-number+1))):[old];
+  const dates=installmentDates(input.date,targets.length), ids=new Set(targets.map(t=>t.id));
+  data.transactions=data.transactions.map(t=>{
+    if(!ids.has(t.id))return t;
+    const idx=targets.findIndex(x=>x.id===t.id);
+    const updated={...t,type:input.type,amount,description:count>1?`${input.description.trim()} (${t.installmentNumber}/${count})`:input.description.trim(),
+      originalDescription:input.description.trim(),categoryId:input.categoryId||null,date:dates[idx],
+      accountId:input.paymentMethod==="credit"?null:input.accountId,cardId:input.paymentMethod==="credit"?input.cardId:null,
+      paymentMethod:input.paymentMethod||"account",notes:input.notes||""};
+    if(t.status==="paid")updated.status="paid";
+    else updated.status=input.paymentMethod==="credit"?"pending":(input.status==="paid"?"paid":"pending");
+    return updated;
+  });
+  return {updated:targets.length,grouped:complete};
+}
 export function generateRecurringTransactions(data,today=todayISO(),limit=300){
   if(!Array.isArray(data.recurring))data.recurring=[];
   if(!Array.isArray(data.transactions))data.transactions=[];
